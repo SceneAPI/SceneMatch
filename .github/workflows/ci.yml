@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # third_party/hloc is a pinned gitlink; two hloc tests compare the
+      # plugin's config/CLI allowlists against the checked-out upstream,
+      # so CI initializes it (locally those tests skip when it is absent).
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      # sceneapi is an unpublished path dependency (../sfmapi in
+      # [tool.uv.sources]); CI installs it from a sibling checkout and
+      # installs this plugin with --no-deps so nothing tries to resolve
+      # sceneapi from an index. numpy/pillow are the Vismatch provider's
+      # runtime deps not covered by sceneapi core; the engine extra
+      # (kornia/vismatch) stays out of CI.
+      - uses: actions/checkout@v5
+        with:
+          repository: SceneAPI/SceneAPI
+          path: .deps/sceneapi
+      - uses: astral-sh/setup-uv@v8.1.0
+      - name: Install
+        run: |
+          uv venv --seed --python 3.12
+          uv pip install -e .deps/sceneapi
+          uv pip install pytest ruff build "numpy>=1.26" "pillow>=10"
+          uv pip install -e . --no-deps
+      - name: Ruff
+        run: .venv/bin/ruff check src tests
+      - name: Test
+        run: .venv/bin/python -m pytest -q -m "not needs_colmap and not needs_pycolmap and not needs_sample_data and not gpu and not slow and not integration and not e2e"
+      - name: Build source distribution
+        run: .venv/bin/python -m build --sdist
