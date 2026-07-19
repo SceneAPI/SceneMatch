@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 try:
     from sceneapi.errors import CapabilityUnavailableError, NotFoundError, ValidationError
@@ -57,14 +60,77 @@ def _nested_dict(value: Any) -> dict[str, Any]:
     return dict(value) if isinstance(value, dict) else {}
 
 
+def _unlink(path: Path | None) -> None:
+    if path is not None:
+        path.unlink(missing_ok=True)
+
+
+def _build_feature_set(keypoints: Any, descriptors: Any, scores: Any) -> Any:
+    """Shape raw engine arrays into a contract-valid ``FeatureSet``.
+
+    Keypoints are coerced to ``(N, 2)`` float32. Descriptors are kept at
+    their native dtype but transposed if they arrive ``(D, N)``, and
+    dropped (rather than failing extraction) if they cannot be aligned to
+    ``N``; scores likewise must match ``N`` or are dropped.
+    """
+    from sceneapi_io.data import FeatureSet
+
+    kpts = np.ascontiguousarray(np.asarray(keypoints, dtype=np.float32).reshape(-1, 2))
+    n = kpts.shape[0]
+    desc = None
+    if descriptors is not None:
+        candidate = np.asarray(descriptors)
+        if candidate.ndim == 2 and candidate.shape[0] != n and candidate.shape[1] == n:
+            candidate = candidate.T
+        if candidate.ndim == 2 and candidate.shape[0] == n:
+            desc = np.ascontiguousarray(candidate)
+    score = None
+    if scores is not None:
+        candidate_scores = np.asarray(scores, dtype=np.float32).reshape(-1)
+        if candidate_scores.shape[0] == n:
+            score = candidate_scores
+    return FeatureSet(keypoints=kpts, descriptors=desc, scores=score)
+
+
+def _mutual_nearest_neighbors(
+    descriptors_a: np.ndarray, descriptors_b: np.ndarray
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Mutual nearest-neighbor descriptor matches as ``(indices, scores)``.
+
+    ``indices`` is an ``(M, 2)`` int64 array of index pairs into the two
+    descriptor sets; ``scores`` is a monotone-in-closeness float32 array
+    (``None`` when there are no matches). Uses the squared-L2 expansion so
+    it stays memory-bounded for realistic keypoint counts.
+    """
+    a = np.asarray(descriptors_a, dtype=np.float64)
+    b = np.asarray(descriptors_b, dtype=np.float64)
+    if a.shape[0] == 0 or b.shape[0] == 0:
+        return np.empty((0, 2), dtype=np.int64), None
+    dists = (a * a).sum(axis=1)[:, None] + (b * b).sum(axis=1)[None, :] - 2.0 * (a @ b.T)
+    nn_ab = dists.argmin(axis=1)
+    nn_ba = dists.argmin(axis=0)
+    idx_a = np.arange(a.shape[0])
+    mutual = nn_ba[nn_ab] == idx_a
+    matched_a = idx_a[mutual]
+    matched_b = nn_ab[mutual]
+    indices = np.stack([matched_a, matched_b], axis=1).astype(np.int64)
+    closeness = np.sqrt(np.clip(dists[matched_a, matched_b], 0.0, None))
+    scores = (1.0 / (1.0 + closeness)).astype(np.float32)
+    return indices, scores
+
+
 class VismatchBackend:
     name = "vismatch"
     version = "0.0.1"
     vendor = "gmberton/vismatch"
     PORTABLE_CAPABILITIES = PORTABLE_CAPABILITIES
 
-    def __init__(self, *, engine: MatchEngine | None = None) -> None:
+    def __init__(self, *, engine: MatchEngine | None = None, model: str | None = None) -> None:
         self._engine = engine or VismatchEngine()
+        active = normalize_model_id(model or DEFAULT_MODEL)
+        if active not in AVAILABLE_MODELS:
+            raise ValidationError(f"unknown Vismatch model {model!r}")
+        self._model = active
 
     def capabilities(self) -> set[str]:
         if not self._engine.available():
@@ -353,6 +419,142 @@ class VismatchBackend:
         raise CapabilityUnavailableError(
             capability="matches.verify",
             reason="Vismatch writes raw keypoints/matches only; run a COLMAP verifier next.",
+        )
+
+    # ---- sceneapi-io matching Protocols (native conformers) ---------------
+    #
+    # Vismatch implements the neutral FeatureExtractor / PairMatcher contracts
+    # directly on this backend (no COLMAP database round-trip). Traits follow
+    # the active catalog entry: detector-based (``sparse_local``, extractable)
+    # models expose persistent keypoints and match FeatureSet operands into
+    # ``indexed`` correspondences (mutual-NN over descriptors); detector-free
+    # (``semi_dense`` / ``dense``, LoFTR/RoMa-class) models match image refs
+    # into ``coordinate`` correspondences via the learned image matcher.
+
+    def traits(self) -> Any:
+        """Honest ``MatcherTraits`` for the active model's catalog family."""
+        from sceneapi_io.matching import MatcherTraits
+
+        detector_based = model_info(self._model).extractable
+        return MatcherTraits(
+            persistent_keypoints=detector_based,
+            detector_free=not detector_based,
+        )
+
+    def extract(self, image: Any, *, options: Any = None) -> Any:
+        """One image's persistent ``FeatureSet`` (detector-based models only)."""
+        self._require_engine("features.extract")
+        model = self._io_model(options)
+        if not model_info(model).extractable:
+            raise CapabilityUnavailableError(
+                capability="features.extract",
+                reason=(
+                    f"Vismatch model {model!r} is detector-free; it has no "
+                    "persistent keypoints to extract (use match_pair on image refs)"
+                ),
+            )
+        name, path, tmp = self._io_image(image)
+        try:
+            keypoints, descriptors, scores = self._engine.extract_feature_arrays(
+                model=model, image_name=name, path=path, options=self._io_options(options)
+            )
+        finally:
+            _unlink(tmp)
+        return _build_feature_set(keypoints, descriptors, scores)
+
+    def match_pair(self, a: Any, b: Any, *, options: Any = None) -> Any:
+        """Match one pair per the active model's operand contract."""
+        model = self._io_model(options)
+        if model_info(model).extractable:
+            return self._match_features_indexed(a, b)
+        return self._match_images_coordinates(a, b, model, options)
+
+    def verify(self, pair: Any, *, options: Any = None) -> Any:
+        """Vismatch has no standalone geometric verifier — honest decline.
+
+        Mirrors :meth:`verify_matches`: Vismatch emits raw matches only, so
+        geometric verification is a downstream COLMAP concern.
+        """
+        raise CapabilityUnavailableError(
+            capability="matches.verify",
+            reason="Vismatch has no standalone geometric verifier; run a COLMAP verifier next.",
+        )
+
+    def _io_model(self, options: Any) -> str:
+        extra = self._io_options(options)
+        raw = extra.get("model") or extra.get("vismatch_model")
+        if raw is None:
+            return self._model
+        return self._model_from_inputs({"model": raw})
+
+    @staticmethod
+    def _io_options(options: Any) -> dict[str, Any]:
+        extra = getattr(options, "extra", None)
+        return dict(extra) if isinstance(extra, dict) else {}
+
+    def _io_image(self, image: Any) -> tuple[str, Path, Path | None]:
+        """``(name, path, tempfile_to_clean)`` for a sceneapi-io ImageRef.
+
+        A ``MaterializedImage`` references an on-disk file; an in-memory
+        uint8 array is written to a temp PNG so the path-based engine can
+        read it (and cleaned up by the caller).
+        """
+        from sceneapi_io.imagesource import MaterializedImage
+
+        if isinstance(image, MaterializedImage):
+            return image.name, Path(image.abs_path), None
+        from PIL import Image
+
+        array = np.asarray(image)
+        descriptor, tmp_name = tempfile.mkstemp(suffix=".png")
+        os.close(descriptor)
+        tmp = Path(tmp_name)
+        Image.fromarray(array).save(tmp)
+        return tmp.stem, tmp, tmp
+
+    def _match_features_indexed(self, a: Any, b: Any) -> Any:
+        from sceneapi_io.data import FeatureSet, PairCorrespondences
+        from sceneapi_io.errors import ContractViolation
+
+        if not isinstance(a, FeatureSet) or not isinstance(b, FeatureSet):
+            raise ContractViolation(
+                "detector-based Vismatch match_pair expects two FeatureSet operands "
+                "(traits.detector_free=False)"
+            )
+        if a.descriptors is None or b.descriptors is None:
+            raise ContractViolation(
+                "detector-based Vismatch matching needs descriptors on both FeatureSets"
+            )
+        indices, scores = _mutual_nearest_neighbors(a.descriptors, b.descriptors)
+        return PairCorrespondences.from_indices(indices, scores=scores)
+
+    def _match_images_coordinates(self, a: Any, b: Any, model: str, options: Any) -> Any:
+        from sceneapi_io.data import FeatureSet, PairCorrespondences
+        from sceneapi_io.errors import ContractViolation
+
+        if isinstance(a, FeatureSet) or isinstance(b, FeatureSet):
+            raise ContractViolation(
+                "detector-free Vismatch match_pair expects two image refs "
+                "(traits.detector_free=True)"
+            )
+        self._require_engine(f"matchers.{model_info(model).capability.split('.')[-1]}")
+        name_a, path_a, tmp_a = self._io_image(a)
+        name_b, path_b, tmp_b = self._io_image(b)
+        try:
+            result = self._engine.match_pair(
+                model=model,
+                image_name1=name_a,
+                image_name2=name_b,
+                path1=path_a,
+                path2=path_b,
+                options=self._io_options(options),
+            )
+        finally:
+            _unlink(tmp_a)
+            _unlink(tmp_b)
+        return PairCorrespondences.from_coordinates(
+            np.asarray(result.matched_kpts1, dtype=np.float32),
+            np.asarray(result.matched_kpts2, dtype=np.float32),
         )
 
     def read_keypoints(

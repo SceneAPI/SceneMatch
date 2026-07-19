@@ -50,6 +50,15 @@ class MatchEngine(Protocol):
         options: dict[str, Any],
     ) -> dict[str, Any]: ...
 
+    def extract_feature_arrays(
+        self,
+        *,
+        model: str,
+        image_name: str,
+        path: Path,
+        options: dict[str, Any],
+    ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]: ...
+
     def warm_model(self, *, model: str, options: dict[str, Any]) -> dict[str, Any]: ...
 
 
@@ -228,6 +237,38 @@ class VismatchEngine:
             "descriptors_shape": list(descriptors.shape),
         }
 
+    def extract_feature_arrays(
+        self,
+        *,
+        model: str,
+        image_name: str,
+        path: Path,
+        options: dict[str, Any],
+    ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        """Persistent keypoints/descriptors/scores as raw numpy arrays.
+
+        Backs the sceneapi-io ``FeatureExtractor`` bridge (which shapes
+        them into a ``FeatureSet``); ``extract_keypoints`` above stays the
+        JSON-artifact surface. Descriptor/score presence and orientation
+        follow the underlying matcher's ``extract`` output.
+        """
+        matcher = self._matcher(model=model, options=options)
+        original = _image_size(path)
+        image, loaded_hw = self._load(matcher, path, options)
+        result = matcher.extract(image)
+        keypoints = _rescale_to_original(
+            _array2(result.get("all_kpts0")), original=original, loaded_hw=loaded_hw
+        )
+        raw_desc = result.get("all_desc0")
+        descriptors = None if raw_desc is None else np.asarray(raw_desc, dtype=np.float32)
+        raw_scores = result.get("all_scores0")
+        if raw_scores is None:
+            raw_scores = result.get("scores0")
+        scores = (
+            None if raw_scores is None else np.asarray(raw_scores, dtype=np.float32).reshape(-1)
+        )
+        return keypoints, descriptors, scores
+
     def warm_model(self, *, model: str, options: dict[str, Any]) -> dict[str, Any]:
         matcher = self._matcher(model=model, options=options)
         return {"model": model, "matcher_class": matcher.__class__.__name__}
@@ -289,6 +330,23 @@ class DeterministicVismatchEngine:
             "keypoints": self._points(path).tolist(),
             "descriptors_shape": [4, 2],
         }
+
+    def extract_feature_arrays(
+        self,
+        *,
+        model: str,
+        image_name: str,
+        path: Path,
+        options: dict[str, Any],
+    ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
+        keypoints = self._points(path)
+        # Deterministic descriptors derived from the keypoint coordinates so
+        # mutual-NN matching is stable without model weights.
+        descriptors = np.concatenate(
+            [keypoints, keypoints.sum(axis=1, keepdims=True)], axis=1
+        ).astype(np.float32)
+        scores = np.linspace(1.0, 0.5, num=keypoints.shape[0], dtype=np.float32)
+        return keypoints, descriptors, scores
 
     def warm_model(self, *, model: str, options: dict[str, Any]) -> dict[str, Any]:
         return {"model": model, "matcher_class": "DeterministicVismatchEngine"}
