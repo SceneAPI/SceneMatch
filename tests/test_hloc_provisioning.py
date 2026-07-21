@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from sceneapi_match.hloc import provisioning
+from scenematch.hloc import provisioning
 
 
 def test_runtime_install_requires_lightglue(

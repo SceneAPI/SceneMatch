@@ -1,11 +1,11 @@
-"""sceneapi-io matching conformers over the hloc runner surface.
+"""sceneio matching conformers over the hloc runner surface.
 
 hloc is subprocess + HDF5 shaped (``runner.py`` drives the upstream
 ``hloc.extract_features`` / ``hloc.match_features`` modules, which write
 per-image feature files and per-pair match files in HDF5). These
-adapters wrap that surface into the neutral sceneapi-io
-:class:`~sceneapi_io.matching.FeatureExtractor` /
-:class:`~sceneapi_io.matching.PairMatcher` Protocols:
+adapters wrap that surface into the neutral sceneio
+:class:`~sceneio.matching.FeatureExtractor` /
+:class:`~sceneio.matching.PairMatcher` Protocols:
 
 * :class:`HlocFeatureExtractor` runs feature extraction over one image
   and reads the HDF5 feature file back into a :class:`FeatureSet`.
@@ -114,13 +114,13 @@ class HlocPairMatcher(_HlocAdapterBase):
     """
 
     def traits(self) -> Any:
-        from sceneapi_io.matching import MatcherTraits
+        from sceneio.matching import MatcherTraits
 
         return MatcherTraits(persistent_keypoints=True, detector_free=False)
 
     def match_pair(self, a: Any, b: Any, *, options: Any = None) -> Any:
-        from sceneapi_io.data import FeatureSet, PairCorrespondences
-        from sceneapi_io.errors import ContractViolation
+        from sceneio.data import FeatureSet, PairCorrespondences
+        from sceneio.errors import ContractViolation
 
         if not isinstance(a, FeatureSet) or not isinstance(b, FeatureSet):
             raise ContractViolation(
@@ -159,12 +159,12 @@ class HlocPairMatcher(_HlocAdapterBase):
 
 
 def _stage_image(image: Any) -> tuple[str, Path, Any]:
-    """``(name, image_dir, cleanup)`` for a sceneapi-io ImageRef.
+    """``(name, image_dir, cleanup)`` for a sceneio ImageRef.
 
     A ``MaterializedImage`` is referenced in place (no copy); an in-memory
     uint8 array is written to a temp directory as a single PNG.
     """
-    from sceneapi_io.imagesource import MaterializedImage
+    from sceneio.imagesource import MaterializedImage
 
     if isinstance(image, MaterializedImage):
         abs_path = Path(image.abs_path)
@@ -187,7 +187,7 @@ def _build_feature_set(keypoints: Any, descriptors: Any, scores: Any) -> Any:
     ``(N, D)`` and dropped if they cannot be aligned to the keypoint count
     (rather than failing extraction). Scores likewise must match ``N``.
     """
-    from sceneapi_io.data import FeatureSet
+    from sceneio.data import FeatureSet
 
     kpts = np.ascontiguousarray(np.asarray(keypoints, dtype=np.float32).reshape(-1, 2))
     n = kpts.shape[0]

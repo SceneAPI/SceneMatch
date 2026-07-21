@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from sceneapi_match.hloc.backend import HlocBackend
-from sceneapi_match.hloc.plugin import MANIFEST, backend_factory, plugin
+from scenematch.hloc.backend import HlocBackend
+from scenematch.hloc.plugin import MANIFEST, backend_factory, plugin
 
 
 def test_plugin_manifest_matches_hub_expectations() -> None:
@@ -17,8 +17,8 @@ def test_plugin_manifest_matches_hub_expectations() -> None:
 
     assert manifest is MANIFEST
     assert manifest["plugin_id"] == "hloc"
-    assert manifest["package_name"] == "sceneapi-match"
-    assert manifest["entry_points"] == ["sceneapi_match.hloc.plugin:plugin"]
+    assert manifest["package_name"] == "scenematch"
+    assert manifest["entry_points"] == ["scenematch.hloc.plugin:plugin"]
     assert [provider["provider_id"] for provider in manifest["providers"]] == ["hloc"]
     assert manifest["providers"][0]["backend_actions"] == ["hloc.*"]
     assert manifest["runtime_modes"]["docker"] is None
@@ -42,7 +42,7 @@ def test_pyproject_declares_importable_sfmapi_backend_entry_point() -> None:
 
     # The merged package registers both providers in the shared group;
     # this suite pins the hloc row (the vismatch row has its own suite).
-    assert entry_points["hloc"] == "sceneapi_match.hloc.plugin:plugin"
+    assert entry_points["hloc"] == "scenematch.hloc.plugin:plugin"
 
     module_name, object_name = entry_points["hloc"].split(":", 1)
     loaded = getattr(import_module(module_name), object_name)
@@ -55,10 +55,10 @@ def test_installed_entry_point_metadata_loads_plugin_object() -> None:
     entry_points = [
         entry_point
         for entry_point in metadata.entry_points().select(group="sceneapi.backends")
-        if entry_point.name == "hloc" and entry_point.value == "sceneapi_match.hloc.plugin:plugin"
+        if entry_point.name == "hloc" and entry_point.value == "scenematch.hloc.plugin:plugin"
     ]
     if not entry_points:
-        pytest.skip("sceneapi-match is not installed with entry-point metadata")
+        pytest.skip("scenematch is not installed with entry-point metadata")
 
     assert entry_points[0].load() is plugin
 

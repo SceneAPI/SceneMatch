@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from sceneapi_match.vismatch.models import (
+from scenematch.vismatch.models import (
     AVAILABLE_MODELS,
     CUDA_ONLY_MODELS,
     DEFAULT_MODEL,

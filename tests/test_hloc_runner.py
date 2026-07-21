@@ -5,7 +5,7 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from sceneapi_match.hloc.runner import (
+from scenematch.hloc.runner import (
     _prepare_dir_checkpoint,
     _validate_pairs_reference_model,
     run_pairs_poses,

@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-import sceneapi_match.hloc.backend as backend_module
-from sceneapi_match.hloc.backend import (
+import scenematch.hloc.backend as backend_module
+from scenematch.hloc.backend import (
     FEATURE_CONFIGS,
     FEATURE_OUTPUTS,
     HLOC_ACTIONS,
@@ -292,7 +292,7 @@ def test_run_extract_features_uses_structured_runner(
     assert result["result"] == {"feature_path": "features.h5"}
     args = captured["args"]
     kwargs = captured["kwargs"]
-    assert args[:3] == ["python", "-m", "sceneapi_match.hloc.runner"]
+    assert args[:3] == ["python", "-m", "scenematch.hloc.runner"]
     assert args[3] == "hloc.extractFeatures"
     assert kwargs["stdin"] is subprocess.DEVNULL
 
@@ -374,7 +374,7 @@ def test_run_pipeline_reports_schema_safe_progress(
 
 
 def test_benchmark_runners_remain_direct_utility_surface() -> None:
-    from sceneapi_match.hloc.runner import RUNNERS
+    from scenematch.hloc.runner import RUNNERS
 
     assert "hloc.pipelineAachenV11LoFTR" in RUNNERS
     assert "hloc.pipelineFourSeasonsLocalize" in RUNNERS

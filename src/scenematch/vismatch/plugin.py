@@ -72,9 +72,9 @@ manifest: PluginManifestDict = {
         "COLMAP keypoints/matches for downstream sfmapi verification and mapping; "
         "individual model licenses remain upstream model-specific."
     ),
-    "package_name": "sceneapi-match[engine]",
+    "package_name": "scenematch[engine]",
     "github_url": "https://github.com/SceneAPI/SceneMatch.git",
-    "entry_points": ["sceneapi_match.vismatch.plugin:plugin"],
+    "entry_points": ["scenematch.vismatch.plugin:plugin"],
     "providers": [
         {
             "provider_id": "vismatch",
@@ -89,7 +89,7 @@ manifest: PluginManifestDict = {
             "source": "git",
             "url": "https://github.com/SceneAPI/SceneMatch.git",
             "ref": "main",
-            "package": "sceneapi-match[engine]",
+            "package": "scenematch[engine]",
         },
         "docker": {
             "image": None,

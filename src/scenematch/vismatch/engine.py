@@ -247,7 +247,7 @@ class VismatchEngine:
     ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
         """Persistent keypoints/descriptors/scores as raw numpy arrays.
 
-        Backs the sceneapi-io ``FeatureExtractor`` bridge (which shapes
+        Backs the sceneio ``FeatureExtractor`` bridge (which shapes
         them into a ``FeatureSet``); ``extract_keypoints`` above stays the
         JSON-artifact surface. Descriptor/score presence and orientation
         follow the underlying matcher's ``extract`` output.

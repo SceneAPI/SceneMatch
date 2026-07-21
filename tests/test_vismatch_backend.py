@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from sceneapi_match.vismatch.backend import VismatchBackend
-from sceneapi_match.vismatch.engine import DeterministicVismatchEngine, VismatchEngine
+from scenematch.vismatch.backend import VismatchBackend
+from scenematch.vismatch.engine import DeterministicVismatchEngine, VismatchEngine
 
 
 def _backend() -> VismatchBackend:

@@ -3,26 +3,12 @@ from __future__ import annotations
 import argparse
 import os
 from collections.abc import Sequence
-from pathlib import Path
-
-from .backend import configure_hloc_environment
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="sfmapi-hloc-api",
-        description="Run sfmapi with the upstream HLOC action backend.",
-    )
-    parser.add_argument(
-        "--hloc-root",
-        default=os.environ.get("SFMAPI_HLOC_ROOT"),
-        help="Path to the upstream Hierarchical-Localization checkout.",
-    )
-    parser.add_argument(
-        "--python",
-        dest="python_executable",
-        default=os.environ.get("SFMAPI_HLOC_PYTHON"),
-        help="Python executable used to run HLOC modules.",
+        prog="sfmapi-vismatch-api",
+        description="Run sfmapi with the Vismatch backend plugin.",
     )
     parser.add_argument("--host", default=os.environ.get("SFMAPI_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("SFMAPI_PORT", "8000")))
@@ -39,17 +25,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=os.environ.get("SFMAPI_MCP_MOUNT_PATH"),
         help="Root-relative MCP mount path when --mcp local is used.",
     )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Configure environment and print the selected HLOC root.",
-    )
+    parser.add_argument("--dry-run", action="store_true")
     return parser
 
 
-def configure_environment(args: argparse.Namespace) -> Path | None:
+def configure_environment(args: argparse.Namespace) -> None:
     os.environ.setdefault("SFMAPI_EPHEMERAL", "true")
-    os.environ["SFMAPI_BACKEND"] = "hloc"
+    os.environ["SFMAPI_BACKEND"] = "vismatch"
     os.environ.setdefault(
         "SFMAPI_DB_URL", "sqlite+aiosqlite:///file::memory:?cache=shared&uri=true"
     )
@@ -60,26 +42,20 @@ def configure_environment(args: argparse.Namespace) -> Path | None:
         os.environ["SFMAPI_MCP_MODE"] = str(args.mcp)
     if args.mcp_mount_path:
         os.environ["SFMAPI_MCP_MOUNT_PATH"] = str(args.mcp_mount_path)
-    return configure_hloc_environment(
-        args.hloc_root,
-        python_executable=args.python_executable,
-        validate=bool(args.hloc_root or os.environ.get("SFMAPI_HLOC_ROOT")),
-    )
 
 
 def main(argv: Sequence[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
-    hloc_root = configure_environment(args)
+    configure_environment(args)
     if args.dry_run:
-        selected = str(hloc_root) if hloc_root else "missing"
-        print(f"sfmapi backend: hloc\nHLOC root: {selected}")
+        print("sfmapi backend: vismatch")
         return
 
     import uvicorn
 
     uvicorn.run(
-        "sceneapi_match.hloc.server:app",
+        "scenematch.vismatch.server:app",
         host=args.host,
         port=args.port,
         reload=args.reload,

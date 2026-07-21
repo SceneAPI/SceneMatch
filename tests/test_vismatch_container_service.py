@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
-from sceneapi_match.vismatch.container_service import PROTOCOL, app
+from scenematch.vismatch.container_service import PROTOCOL, app
 
 
 def test_container_service_health_version_and_execute() -> None:

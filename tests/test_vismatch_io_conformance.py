@@ -1,4 +1,4 @@
-"""sceneapi-io matching conformance for the native Vismatch conformers.
+"""sceneio matching conformance for the native Vismatch conformers.
 
 The non-engine tests run under CI: they drive the io Protocols with the
 weight-free ``DeterministicVismatchEngine`` (the "monkeypatched engine")
@@ -12,15 +12,15 @@ without model weights.
 from __future__ import annotations
 
 import pytest
-from sceneapi_io.matching import FeatureExtractor, PairMatcher
-from sceneapi_io.testing import (
+from sceneio.matching import FeatureExtractor, PairMatcher
+from sceneio.testing import (
     assert_matcher_conformance,
     make_synthetic_feature_set,
     make_synthetic_image,
 )
 
-from sceneapi_match.vismatch.backend import VismatchBackend
-from sceneapi_match.vismatch.engine import DeterministicVismatchEngine
+from scenematch.vismatch.backend import VismatchBackend
+from scenematch.vismatch.engine import DeterministicVismatchEngine
 
 try:
     from sceneapi.errors import CapabilityUnavailableError

@@ -1490,7 +1490,7 @@ class HlocBackend:
             output_path = workdir / f"{action_id.replace('.', '_')}_output.json"
             input_path.write_text(json.dumps(inputs, indent=2, sort_keys=True), encoding="utf-8")
             completed = self._run_python_module(
-                "sceneapi_match.hloc.runner",
+                "scenematch.hloc.runner",
                 [action_id, str(input_path), str(output_path)],
                 cwd=root,
                 timeout_seconds=inputs.get("timeout_seconds"),
@@ -1503,7 +1503,7 @@ class HlocBackend:
                 "args": [
                     str(self._python_executable),
                     "-m",
-                    "sceneapi_match.hloc.runner",
+                    "scenematch.hloc.runner",
                     action_id,
                     str(input_path),
                     str(output_path),

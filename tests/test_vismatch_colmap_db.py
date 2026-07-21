@@ -5,14 +5,14 @@ from pathlib import Path
 
 import numpy as np
 
-from sceneapi_match.vismatch.colmap_db import (
+from scenematch.vismatch.colmap_db import (
     image_ids_from_pair_id,
     image_pair_id,
     iter_correspondences,
     read_keypoints,
     write_coordinate_matches,
 )
-from sceneapi_match.vismatch.engine import PairMatchResult
+from scenematch.vismatch.engine import PairMatchResult
 
 
 def test_colmap_pair_id_round_trips() -> None:

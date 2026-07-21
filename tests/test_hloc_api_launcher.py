@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from sceneapi_match.hloc.api_launcher import build_parser, configure_environment
-from sceneapi_match.hloc.backend import DEFAULT_HLOC_ROOT
+from scenematch.hloc.api_launcher import build_parser, configure_environment
+from scenematch.hloc.backend import DEFAULT_HLOC_ROOT
 
 
 def _fake_hloc(root: Path) -> Path:

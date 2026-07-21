@@ -631,7 +631,7 @@ def main(argv: list[str] | None = None) -> None:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 3:
         raise SystemExit(
-            "usage: python -m sceneapi_match.hloc.runner ACTION INPUT_JSON OUTPUT_JSON"
+            "usage: python -m scenematch.hloc.runner ACTION INPUT_JSON OUTPUT_JSON"
         )
     action_id, input_json, output_json = args
     runner = RUNNERS.get(action_id)

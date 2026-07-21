@@ -109,9 +109,9 @@ MANIFEST: PluginManifest = {
     "plugin_id": "hloc",
     "display_name": "Hierarchical Localization",
     "description": "Backend plugin for hloc feature, retrieval, matching, and localization workflows.",
-    "package_name": "sceneapi-match",
+    "package_name": "scenematch",
     "github_url": "https://github.com/SceneAPI/SceneMatch.git",
-    "entry_points": ["sceneapi_match.hloc.plugin:plugin"],
+    "entry_points": ["scenematch.hloc.plugin:plugin"],
     "providers": [
         {
             "provider_id": "hloc",
@@ -126,7 +126,7 @@ MANIFEST: PluginManifest = {
             "source": "git",
             "url": "https://github.com/SceneAPI/SceneMatch.git",
             "ref": "main",
-            "package": "sceneapi-match",
+            "package": "scenematch",
         },
         "docker": None,
     },

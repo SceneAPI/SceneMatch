@@ -1,6 +1,6 @@
 """SceneAPI matching-backend plugin bundle (Vismatch + hloc).
 
-Providers live in the ``sceneapi_match.vismatch`` and ``sceneapi_match.hloc``
+Providers live in the ``scenematch.vismatch`` and ``scenematch.hloc``
 subpackages; each keeps the module layout of the plugin repo it was ported
 from. Nothing is re-exported here so that importing one provider never pays
 for the other's dependencies.

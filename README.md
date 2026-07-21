@@ -1,4 +1,4 @@
-# sceneapi-match
+# scenematch
 
 One plugin package for the two image-matching providers that previously
 shipped as separate plugin repos (`sfmapi_vismatch` and `sfmapi_hloc`).
@@ -7,8 +7,8 @@ layout under a shared import package:
 
 | Provider id | Display name | Engine | Integration | Subpackage |
 |---|---|---|---|---|
-| `vismatch` | Vismatch | [gmberton/vismatch](https://github.com/gmberton/vismatch) matchers (torch) | portable match stages + `vismatch.*` backend actions + `sfmapi-plugin-http-v1` container service | `sceneapi_match.vismatch` |
-| `hloc` | Hierarchical Localization | [cvg/Hierarchical-Localization](https://github.com/cvg/Hierarchical-Localization) (submodule) | portable feature/pair/match/map/localize stages + `hloc.*` backend actions over a subprocess runner | `sceneapi_match.hloc` |
+| `vismatch` | Vismatch | [gmberton/vismatch](https://github.com/gmberton/vismatch) matchers (torch) | portable match stages + `vismatch.*` backend actions + `sfmapi-plugin-http-v1` container service | `scenematch.vismatch` |
+| `hloc` | Hierarchical Localization | [cvg/Hierarchical-Localization](https://github.com/cvg/Hierarchical-Localization) (submodule) | portable feature/pair/match/map/localize stages + `hloc.*` backend actions over a subprocess runner | `scenematch.hloc` |
 
 Both providers register through the `sceneapi.backends` entry-point group
 (the renamed core also reads the legacy group for one release) and speak
@@ -17,7 +17,7 @@ only the public `sceneapi.*` facades.
 ## Install and extras
 
 ```bash
-uv pip install sceneapi-match          # both providers, light runtime
+uv pip install scenematch          # both providers, light runtime
 ```
 
 - `engine` — `kornia` + `vismatch` (the Vismatch in-process matcher
@@ -29,7 +29,7 @@ uv pip install sceneapi-match          # both providers, light runtime
 
 hloc deliberately has **no** engine extra: its heavy runtime (torch,
 pycolmap, the upstream hloc checkout and its weights) is installed by the
-provisioner (`sceneapi_match.hloc.provisioning.provision()`), exactly as
+provisioner (`scenematch.hloc.provisioning.provision()`), exactly as
 in `sfmapi-hloc`.
 
 ## Upstream hloc submodule
@@ -62,7 +62,7 @@ sfmapi-hloc-info           # runtime/version probe
 
 `examples/run-server.ps1` starts the hloc API against the bundled
 submodule. The Vismatch container image builds from the repo-root
-`Dockerfile` (`docker build -t sceneapi-match .`), port 8097.
+`Dockerfile` (`docker build -t scenematch .`), port 8097.
 
 ## Development
 
@@ -86,11 +86,11 @@ archived by their owner.
   `vismatch` and `hloc`, so a deployment swaps packages without config
   changes. Only the group and the values move
   (`sfmapi.backends` → `sceneapi.backends`,
-  `sfmapi_vismatch.plugin:plugin` → `sceneapi_match.vismatch.plugin:plugin`,
-  `sfmapi_hloc.plugin:plugin` → `sceneapi_match.hloc.plugin:plugin`).
+  `sfmapi_vismatch.plugin:plugin` → `scenematch.vismatch.plugin:plugin`,
+  `sfmapi_hloc.plugin:plugin` → `scenematch.hloc.plugin:plugin`).
 - **Console scripts are unchanged** (see above).
 - **Manifest identity now names this repo**: `package_name`
-  (`sceneapi-match` / `sceneapi-match[engine]`), `github_url`
+  (`scenematch` / `scenematch[engine]`), `github_url`
   (`https://github.com/SceneAPI/SceneMatch.git`), `entry_points`, and the
   `uv` / `docker` / `container_service.image.build` coordinates all point
   here. Everything else in both manifests is carried verbatim — including
@@ -99,15 +99,15 @@ archived by their owner.
   `TORCH_*` env names (the core honors `SFMAPI_*` via one-release
   aliases), upstream projects, and torch build args.
 - **Direct importers**: `sfmapi_vismatch.<module>` →
-  `sceneapi_match.vismatch.<module>` and `sfmapi_hloc.<module>` →
-  `sceneapi_match.hloc.<module>` (module sets unchanged; the hloc
-  subprocess runner is `python -m sceneapi_match.hloc.runner`). ASGI
-  module attributes: `sceneapi_match.vismatch.server:app`,
-  `sceneapi_match.hloc.server:app`.
+  `scenematch.vismatch.<module>` and `sfmapi_hloc.<module>` →
+  `scenematch.hloc.<module>` (module sets unchanged; the hloc
+  subprocess runner is `python -m scenematch.hloc.runner`). ASGI
+  module attributes: `scenematch.vismatch.server:app`,
+  `scenematch.hloc.server:app`.
 
 ### Reconciliation notes
 
-- `sceneapi_match/hloc/backend.py` computes the repo root for the bundled
+- `scenematch/hloc/backend.py` computes the repo root for the bundled
   submodule from its own file path; the merge adds one package level, so
   `parents[2]` became `parents[3]`. No other engine logic changed.
 - The hloc pyproject entry-point test now pins its own row instead of
@@ -127,7 +127,7 @@ archived by their owner.
   sfmapi-vismatch[engine]"), matching the sceneapi-3dgs merge precedent
   of leaving engine messages untouched; sweep candidate for the W9
   coordinate pass.
-- `sceneapi_match.vismatch.__version__` (served by the container
+- `scenematch.vismatch.__version__` (served by the container
   service's `/version`) moved 0.0.1 → 0.1.0 with the distribution; the
   backend adapters' internal `version` attributes are untouched.
 - The vismatch container service still declares protocol_version "1.0",

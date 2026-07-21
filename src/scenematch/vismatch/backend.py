@@ -73,7 +73,7 @@ def _build_feature_set(keypoints: Any, descriptors: Any, scores: Any) -> Any:
     dropped (rather than failing extraction) if they cannot be aligned to
     ``N``; scores likewise must match ``N`` or are dropped.
     """
-    from sceneapi_io.data import FeatureSet
+    from sceneio.data import FeatureSet
 
     kpts = np.ascontiguousarray(np.asarray(keypoints, dtype=np.float32).reshape(-1, 2))
     n = kpts.shape[0]
@@ -421,7 +421,7 @@ class VismatchBackend:
             reason="Vismatch writes raw keypoints/matches only; run a COLMAP verifier next.",
         )
 
-    # ---- sceneapi-io matching Protocols (native conformers) ---------------
+    # ---- sceneio matching Protocols (native conformers) ---------------
     #
     # Vismatch implements the neutral FeatureExtractor / PairMatcher contracts
     # directly on this backend (no COLMAP database round-trip). Traits follow
@@ -433,7 +433,7 @@ class VismatchBackend:
 
     def traits(self) -> Any:
         """Honest ``MatcherTraits`` for the active model's catalog family."""
-        from sceneapi_io.matching import MatcherTraits
+        from sceneio.matching import MatcherTraits
 
         detector_based = model_info(self._model).extractable
         return MatcherTraits(
@@ -493,13 +493,13 @@ class VismatchBackend:
         return dict(extra) if isinstance(extra, dict) else {}
 
     def _io_image(self, image: Any) -> tuple[str, Path, Path | None]:
-        """``(name, path, tempfile_to_clean)`` for a sceneapi-io ImageRef.
+        """``(name, path, tempfile_to_clean)`` for a sceneio ImageRef.
 
         A ``MaterializedImage`` references an on-disk file; an in-memory
         uint8 array is written to a temp PNG so the path-based engine can
         read it (and cleaned up by the caller).
         """
-        from sceneapi_io.imagesource import MaterializedImage
+        from sceneio.imagesource import MaterializedImage
 
         if isinstance(image, MaterializedImage):
             return image.name, Path(image.abs_path), None
@@ -513,8 +513,8 @@ class VismatchBackend:
         return tmp.stem, tmp, tmp
 
     def _match_features_indexed(self, a: Any, b: Any) -> Any:
-        from sceneapi_io.data import FeatureSet, PairCorrespondences
-        from sceneapi_io.errors import ContractViolation
+        from sceneio.data import FeatureSet, PairCorrespondences
+        from sceneio.errors import ContractViolation
 
         if not isinstance(a, FeatureSet) or not isinstance(b, FeatureSet):
             raise ContractViolation(
@@ -529,8 +529,8 @@ class VismatchBackend:
         return PairCorrespondences.from_indices(indices, scores=scores)
 
     def _match_images_coordinates(self, a: Any, b: Any, model: str, options: Any) -> Any:
-        from sceneapi_io.data import FeatureSet, PairCorrespondences
-        from sceneapi_io.errors import ContractViolation
+        from sceneio.data import FeatureSet, PairCorrespondences
+        from sceneio.errors import ContractViolation
 
         if isinstance(a, FeatureSet) or isinstance(b, FeatureSet):
             raise ContractViolation(

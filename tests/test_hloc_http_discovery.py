@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from sceneapi_match.hloc.backend import HlocBackend
+from scenematch.hloc.backend import HlocBackend
 
 
 def _fake_hloc(root: Path) -> Path:

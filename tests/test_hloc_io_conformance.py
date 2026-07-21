@@ -1,4 +1,4 @@
-"""sceneapi-io matching conformance for the hloc runner-surface adapters.
+"""sceneio matching conformance for the hloc runner-surface adapters.
 
 hloc is subprocess + HDF5 shaped and engine-heavy, so the non-engine
 test drives the io Protocols with the runner/HDF5 seams overridden
@@ -15,15 +15,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from sceneapi_io.matching import FeatureExtractor, PairMatcher
-from sceneapi_io.testing import (
+from sceneio.matching import FeatureExtractor, PairMatcher
+from sceneio.testing import (
     assert_matcher_conformance,
     make_synthetic_feature_set,
     make_synthetic_image,
 )
 
-from sceneapi_match.hloc.backend import HlocBackend
-from sceneapi_match.hloc.io_conformer import HlocFeatureExtractor, HlocPairMatcher
+from scenematch.hloc.backend import HlocBackend
+from scenematch.hloc.io_conformer import HlocFeatureExtractor, HlocPairMatcher
 
 try:
     from sceneapi.errors import CapabilityUnavailableError

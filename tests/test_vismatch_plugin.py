@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from sceneapi_match.vismatch.plugin import get_plugin_manifest, plugin
+from scenematch.vismatch.plugin import get_plugin_manifest, plugin
 
 
 def test_manifest_declares_uv_docker_and_container_service_modes() -> None:
     manifest = get_plugin_manifest()
     assert manifest["plugin_id"] == "vismatch"
-    assert manifest["runtime_modes"]["uv"]["package"] == "sceneapi-match[engine]"
+    assert manifest["runtime_modes"]["uv"]["package"] == "scenematch[engine]"
     assert manifest["runtime_modes"]["docker"]["build_context"].endswith("SceneMatch.git")
     assert manifest["runtime_modes"]["container_service"]["protocol"] == "sfmapi-plugin-http-v1"
     assert "vismatch.matcher" in manifest["config_schemas"]

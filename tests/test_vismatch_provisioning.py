@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from sceneapi_match.vismatch import provisioning
+from scenematch.vismatch import provisioning
 
 
 def test_torch_runtime_reinstalls_when_installed_wheel_is_cpu(

@@ -36,4 +36,4 @@ RUN if [ "${TORCH_DEVICE}" = "cuda" ]; then \
     fi
 
 EXPOSE 8097
-CMD ["python", "-m", "sceneapi_match.vismatch.container_service"]
+CMD ["python", "-m", "scenematch.vismatch.container_service"]
